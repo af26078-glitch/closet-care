@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closet Care 最小版</title>
+<style>
+  /* 見た目は最小限。色や形は第6回で作り込む */
+  body { font-family: sans-serif; max-width: 560px; margin: 24px auto; padding: 0 16px; line-height: 1.6; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #ddd; }
+  .grow { flex: 1; }
+  .late { color: #b3362b; font-weight: bold; }
+  .ok { color: #23704f; }
+  button { padding: 4px 12px; }
+</style>
+</head>
+<body>
+
+<h1>Closet Care 最小版</h1>
+<p>服の一覧と「お手入れした」ボタンだけの版です。</p>
+
+<!-- 一覧を入れる場所。中身は JavaScript が作る -->
+<div id="list"></div>
+
+<script>
+// ① データ：服の配列。1着ぶんが { } で、項目に名前が付いている
+const items = [
+  { id: 'a', name: '白のシャツ',     washMethod: '洗濯機', careEveryDays: 7,  lastCareOn: '2026-11-05' },
+  { id: 'b', name: 'ウールのコート', washMethod: 'ドライクリーニング', careEveryDays: 180, lastCareOn: '2026-06-01' },
+  { id: 'c', name: 'ブルーデニム',   washMethod: '洗濯機', careEveryDays: 21, lastCareOn: '2026-11-10' }
+];
+
+// ② 日付の道具：'2026-11-17' の形の文字列と Date を行き来する
+function toText(date) {
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+function toDate(text) {
+  const parts = text.split('-').map(Number);
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+function today() { return toText(new Date()); }
+
+// ③ 計算：次のお手入れまで、あと何日か
+function daysLeft(item) {
+  const next = toDate(item.lastCareOn);
+  next.setDate(next.getDate() + item.careEveryDays);          // 最後の日 + 間隔 = 次回の日
+  return Math.round((next - toDate(today())) / 86400000);      // 86400000 は1日のミリ秒
+}
+
+// ④ 表示：配列から HTML の文字列を作り、画面に入れる
+function render() {
+  let html = '';
+  for (const item of items) {
+    const left = daysLeft(item);
+    const status = left < 0
+      ? '<span class="late">期限切れ ' + (-left) + '日</span>'
+      : '<span class="ok">あと' + left + '日</span>';
+    html += '<div class="row">' +
+      '<div class="grow"><strong>' + item.name + '</strong><br>' + item.washMethod + '</div>' +
+      status +
+      '<button data-id="' + item.id + '">お手入れした</button>' +
+      '</div>';
+  }
+  document.getElementById('list').innerHTML = html;
+}
+
+// ⑤ 操作：ボタンが押されたら、その服の「最後にお手入れした日」を今日にして描き直す
+document.addEventListener('click', function (event) {
+  const id = event.target.dataset.id;      // 押されたボタンの data-id
+  if (!id) return;                         // ボタン以外を押したときは何もしない
+  const item = items.find(function (x) { return x.id === id; });
+  item.lastCareOn = today();
+  render();                                // データを変えたら、必ず描き直す
+});
+
+// ⑥ スタート
+render();
+</script>
+</body>
+</html>
